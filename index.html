@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NES Classroom Booking</title>
+  <style>
+    :root{--navy:#17365d;--blue:#245b91;--light:#f3f6fa;--line:#d9e1ea;--text:#263445;--muted:#687789;--red:#b42318;--green:#18794e}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--light);font-family:Arial,Helvetica,sans-serif;color:var(--text)}
+    header{background:linear-gradient(120deg,var(--navy),var(--blue));color:#fff;padding:24px 18px}
+    .header-inner{max-width:1120px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:16px}
+    h1{font-size:25px;margin:0 0 5px}.subtitle{opacity:.88;font-size:13px}
+    .wrap{max-width:1120px;margin:24px auto;padding:0 16px 40px}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+    button,.tab{border:0;border-radius:8px;padding:10px 15px;font-weight:600;cursor:pointer}
+    .tab{background:#e4eaf1;color:var(--navy)}.tab.active{background:var(--navy);color:#fff}
+    .card{background:#fff;border:1px solid var(--line);border-radius:13px;padding:20px;margin-bottom:16px;box-shadow:0 3px 12px rgba(20,45,75,.04)}
+    h2{font-size:19px;margin:0 0 16px;color:var(--navy)}h3{font-size:15px;margin:18px 0 10px;color:var(--navy)}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .field{display:flex;flex-direction:column;gap:6px}.full{grid-column:1/-1}
+    label{font-size:13px;font-weight:700;color:#394b60}
+    input,select,textarea{width:100%;border:1px solid #cbd5e1;border-radius:7px;padding:10px 11px;font:inherit;background:#fff;color:var(--text)}
+    input:focus,select:focus,textarea:focus{outline:2px solid #b8d2ed;border-color:var(--blue)}
+    input[readonly]{background:#f4f6f8}
+    .primary{background:var(--navy);color:#fff}.secondary{background:#e8eef5;color:var(--navy)}.danger{background:#fff0ef;color:var(--red)}
+    .small{padding:7px 10px;font-size:12px}.muted{color:var(--muted);font-size:12px}.hidden{display:none!important}
+    .notice{padding:11px 13px;border-radius:8px;margin:12px 0;font-size:13px;display:none;white-space:pre-wrap}
+    .notice.success{display:block;background:#eaf7f0;color:var(--green)}.notice.error{display:block;background:#fff0ef;color:var(--red)}
+    .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+    .table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px;min-width:680px}
+    th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+    th{background:#f2f5f9;color:var(--navy)}
+    .pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#eaf0f6;color:var(--navy);font-size:11px;font-weight:700}
+    .notice-item{border:1px solid var(--line);border-left:4px solid #d97706;border-radius:8px;padding:12px;margin:9px 0}
+    .notice-item strong{color:var(--navy)}
+    .inline{display:flex;gap:8px;align-items:center}.inline input{flex:1}
+    .top-actions{display:flex;gap:8px;align-items:center}
+    @media(max-width:700px){.grid{grid-template-columns:1fr}.header-inner{align-items:flex-start;flex-direction:column}.card{padding:15px}h1{font-size:21px}}
+
+    :root{--navy:#173f35;--blue:#2c6e5a;--light:#eef4ef;--line:#cfded4;--chalk:#ffd966}
+    body{font-family:"Trebuchet MS",Verdana,sans-serif}
+    header{background:var(--navy);border-bottom:10px solid #b9854f;padding:32px 18px}
+    h1{font:700 34px "Comic Sans MS","Chalkboard SE",cursive;color:#fffdf3}
+    .card{border-radius:6px 22px 6px 22px;border-top:4px solid var(--blue)}
+    .tab{border-radius:20px}.primary{background:var(--blue)}
+    .day{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin:6px 0 18px}
+    .slot{padding:12px 2px;font-size:12px;background:#dcefe2;color:var(--navy);border-radius:4px}
+    .slot.busy{background:var(--navy);color:#cfe0d8;cursor:not-allowed;text-decoration:line-through}
+    .slot.pick{background:var(--chalk)}
+    @media(max-width:700px){.day{grid-template-columns:repeat(3,1fr)}h1{font-size:25px}}
+  </style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <div>
+      <h1>NES Classroom Booking</h1>
+      <div class="subtitle">Nursing Education Services · Classroom scheduling portal</div>
+    </div>
+    <div class="top-actions">
+      <button id="adminOpenBtn" class="secondary" onclick="showAdminLogin()">Admin Login</button>
+      <button id="logoutBtn" class="secondary hidden" onclick="adminLogout()">Logout</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="tabs">
+    <button class="tab active" id="bookingTab" onclick="showPanel('booking')">Book Classroom</button>
+    <button class="tab" id="notificationsTab" onclick="showPanel('notifications')">Cancellation Notifications</button>
+    <button class="tab hidden" id="adminTab" onclick="showPanel('admin')">Admin Dashboard</button>
+  </div>
+
+  <section id="bookingPanel" class="panel">
+    <div class="card">
+      <h2>Reserve NES Classroom</h2>
+      <p class="muted">Classroom operating hours: 08:30 AM to 05:30 PM. Reservations are subject to availability.</p>
+      <strong>Room availability</strong> <span class="muted">Tap a free slot to pick it. Dark slots are taken.</span>
+      <div id="dayStrip" class="day"></div>
+      <form id="bookingForm" onsubmit="submitBooking(event)">
+        <div class="grid">
+          <div class="field">
+            <label for="bookingDate">Date</label>
+            <input type="date" id="bookingDate" required>
+          </div>
+          <div class="field">
+            <label for="reservingDepartment">Reserving Department</label>
+            <select id="reservingDepartment" required><option value="">Loading departments…</option></select>
+          </div>
+          <div class="field">
+            <label for="startTime">Start Time</label>
+            <select id="startTime" required onchange="calculateDuration();drawDay()"></select>
+          </div>
+          <div class="field">
+            <label for="endTime">End Time</label>
+            <select id="endTime" required onchange="calculateDuration();drawDay()"></select>
+          </div>
+          <div class="field">
+            <label for="duration">Duration</label>
+            <input type="text" id="duration" readonly placeholder="Automatically calculated">
+          </div>
+          <div class="field">
+            <label for="trainingDepartment">Training Reserved For (Department)</label>
+            <select id="trainingDepartment" required><option value="">Loading departments…</option></select>
+          </div>
+          <div class="field full">
+            <label for="trainingName">Training Name</label>
+            <input type="text" id="trainingName" maxlength="180" required placeholder="Enter training / session title">
+          </div>
+          <div class="field">
+            <label for="personName">Reserving Person Name</label>
+            <input type="text" id="personName" maxlength="120" required>
+          </div>
+          <div class="field">
+            <label for="contactNo">Contact Number</label>
+            <input type="tel" id="contactNo" maxlength="30" required>
+          </div>
+          <div class="field full">
+            <label for="email">Email Address</label>
+            <input type="email" id="email" maxlength="160" required>
+          </div>
+        </div>
+        <div id="bookingMessage" class="notice"></div>
+        <div class="actions"><button class="primary" type="submit" id="submitBookingBtn">Submit Reservation</button><button class="secondary" type="reset" onclick="setTimeout(()=>{clearDuration();setToday()})">Clear Form</button></div>
+      </form>
+    </div>
+  </section>
+
+  <section id="notificationsPanel" class="panel hidden">
+    <div class="card">
+      <div class="inline" style="justify-content:space-between">
+        <h2>Cancellation Notifications</h2>
+        <button class="secondary small" onclick="loadNotifications()">Refresh</button>
+      </div>
+      <p class="muted">This section displays reservations cancelled by the administrator and the reason provided. Booker contact details are not displayed here.</p>
+      <div id="notificationList"><p class="muted">Loading notifications…</p></div>
+    </div>
+  </section>
+
+  <section id="adminPanel" class="panel hidden">
+    <div id="adminLoginCard" class="card">
+      <h2>Administrator Access</h2>
+      <form onsubmit="adminLogin(event)">
+        <div class="grid">
+          <div class="field"><label for="adminUsername">Username</label><input id="adminUsername" autocomplete="username" required></div>
+          <div class="field"><label for="adminPassword">Password</label><input id="adminPassword" type="password" autocomplete="current-password" required></div>
+        </div>
+        <div id="loginMessage" class="notice"></div>
+        <div class="actions"><button class="primary" type="submit">Login</button><button class="secondary" type="button" id="setupBtn" onclick="showSetup()" hidden></button><button class="secondary" type="button" onclick="showReset()">Forgot Password?</button></div>
+      </form>
+    </div>
+
+    <div id="adminSetupCard" class="card hidden">
+      <h2>First-time Administrator Setup</h2>
+      <form onsubmit="adminSetup(event)">
+        <div class="grid">
+          <div class="field"><label for="setupUsername">Username</label><input id="setupUsername" required></div>
+          <div class="field"><label for="setupEmail">Recovery word (keep it secret)</label><input id="setupEmail" type="password" minlength="6" required></div>
+          <div class="field"><label for="setupPassword">Password</label><input id="setupPassword" type="password" minlength="8" required></div>
+          <div class="field"><label for="setupConfirm">Confirm Password</label><input id="setupConfirm" type="password" minlength="8" required></div>
+        </div>
+        <div id="setupMessage" class="notice"></div>
+        <div class="actions"><button class="primary" type="submit">Create Administrator</button><button class="secondary" type="button" onclick="showLoginCard()">Back to Login</button></div>
+      </form>
+    </div>
+
+    <div id="adminResetCard" class="card hidden">
+      <h2>Reset Administrator Password</h2>
+      <form onsubmit="requestPasswordReset(event)">
+        <p>A temporary password will be emailed to your registered address. It works for 30 minutes.</p>
+        <div id="resetMessage" class="notice"></div>
+        <div class="actions"><button class="primary" type="submit">Email Temporary Password</button><button class="secondary" type="button" onclick="showLoginCard()">Back to Login</button></div>
+      </form>
+    </div>
+
+    <div id="adminDashboard" class="hidden">
+      <div class="card"><h2>Change Password</h2>
+        <form onsubmit="changePassword(event)"><div class="grid">
+          <div class="field"><label for="oldPass">Current or temporary password</label><input id="oldPass" type="password" required></div>
+          <div class="field"><label for="newPass">New password (8+ characters)</label><input id="newPass" type="password" minlength="8" required></div></div>
+          <div id="passMessage" class="notice"></div>
+          <div class="actions"><button class="primary" type="submit">Change Password</button></div>
+        </form></div>
+      <div class="card">
+        <div class="inline" style="justify-content:space-between;flex-wrap:wrap">
+          <h2>Manage Reservations</h2>
+          <button class="secondary small" onclick="loadBookings()">Refresh Bookings</button>
+        </div>
+        <div id="bookingTable" class="table-wrap"><p class="muted">Loading reservations…</p></div>
+      </div>
+      <div class="card">
+        <h2>Manage Department Options</h2>
+        <p class="muted">Add or deactivate department choices shown in the public booking form. Deactivated choices remain in existing booking records.</p>
+        <div class="grid">
+          <div class="field">
+            <label for="optionType">Dropdown List</label>
+            <select id="optionType"><option value="reserving">Reserving Department</option><option value="training">Training Reserved For</option></select>
+          </div>
+          <div class="field">
+            <label for="newOption">Department Name</label>
+            <input id="newOption" maxlength="120" placeholder="Enter department name">
+          </div>
+        </div>
+        <div id="optionsMessage" class="notice"></div>
+        <div class="actions"><button class="primary" onclick="addOption()">Add Department</button></div>
+        <div id="optionsLists" class="grid" style="margin-top:18px"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+  let adminToken = '';
+  let cachedOptions = {reserving: [], training: []};
+
+  document.addEventListener('DOMContentLoaded', () => {
+    fillTimes();setToday();loadOptions();loadNotifications();checkOwner();
+    $('bookingDate').onchange=refreshDay;
+    window.addEventListener('hashchange',checkOwner);
+  });
+
+  // Paste your Google web app URL (ends in /exec) between the quotes for Vercel
+  const API_URL='';
+  async function remote(name,args){
+    const res=await fetch(API_URL,{method:'POST',body:JSON.stringify({name,args,token:adminToken})});
+    const out=await res.json();
+    if(out.error)throw Error(out.error);
+    return out.data;
+  }
+  const KEY='nesBooking';
+  const DEPTS=['Nursing Education Services','Emergency','ICU','Medical','Surgical','Pediatrics'];
+  function load(){
+    let d; try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+    d=d||{bookings:[],admin:null,options:{reserving:[...DEPTS],training:[...DEPTS]}};
+    if(!d.admin||d.admin.username!=='nabeel.anjum')d.admin={username:'nabeel.anjum',password:null};
+    return d;
+  }
+  function save(d){localStorage.setItem(KEY,JSON.stringify(d))}
+  async function hash(t){
+    const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('nes:'+t));
+    return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+  }
+  const active=(d,date)=>d.bookings.filter(b=>b.date===date&&b.status!=='Cancelled');
+  const api={
+    getBusy:()=>load().bookings,
+    getBookingOptions:()=>load().options,
+    createBooking(p){
+      const d=load();
+      if(new Date(p.date+'T'+p.startTime)<new Date())throw Error('That time has already passed.');
+      if(active(d,p.date).some(b=>p.startTime<b.endTime&&p.endTime>b.startTime))throw Error('The classroom is already booked during that time.');
+      d.bookings.push({...p,id:Date.now().toString(),status:'Booked'});save(d);
+      return {message:'Reservation submitted successfully.'};
+    },
+    getCancellationNotifications:()=>load().bookings.filter(b=>b.status==='Cancelled').reverse(),
+    async adminLogin({username,password}){
+      const a=load().admin;
+      if(!a||a.username!==username||(a.password?a.password!==await hash(password):password!=='123456'))throw Error('Wrong username or password.');
+      return {token:'local'};
+    },
+    async setupAdmin({username,email,password}){
+      const admin={username,password:await hash(password),recovery:await hash(email)},d=load();
+      if(d.admin)throw Error('An administrator already exists.');
+      d.admin=admin;save(d);return {message:'Administrator created. Please log in.'};
+    },
+    requestPasswordReset(){throw Error('Email works only in the Google web app version (see Code.gs).')},
+    async changePassword({oldPassword,newPassword}){
+      const d=load(),a=d.admin;
+      if(a.password?a.password!==await hash(oldPassword):oldPassword!=='123456')throw Error('Current password is wrong.');
+      a.password=await hash(newPassword);save(d);return {message:'Password changed.'};
+    },
+    getAdminBookings:()=>load().bookings.sort((a,b)=>(a.date+a.startTime).localeCompare(b.date+b.startTime)),
+    cancelBooking({bookingId,reason}){
+      const d=load(),b=d.bookings.find(x=>x.id===bookingId);
+      Object.assign(b,{status:'Cancelled',reason});save(d);
+    },
+    deleteBooking({bookingId}){
+      const d=load();d.bookings=d.bookings.filter(x=>x.id!==bookingId);save(d);
+    },
+    manageBookingOptions({action,type,value}){
+      const d=load(),list=d.options[type].filter(v=>v!==value);
+      if(action==='add')list.push(value);
+      d.options[type]=list;save(d);
+    }
+  };
+  async function callServer(name,args,onSuccess,onFailure){
+    try{
+      const out=window.google&&google.script
+        ?await new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no).api(name,args,adminToken))
+        :API_URL?await remote(name,args):await api[name](args);
+      onSuccess(out);if(name==='cancelBooking')drawDay();
+    }
+    catch(e){onFailure?onFailure(e.message):showMessage('bookingMessage',e.message,'error')}
+  }
+
+  const hhmm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+  const nice=t=>{const [h,m]=t.split(':').map(Number);return `${h%12||12}:${String(m).padStart(2,'0')} ${h<12?'AM':'PM'}`};
+  const $=id=>document.getElementById(id);
+  function fillTimes(){
+    for(const [id,from,to] of [['startTime',510,1020],['endTime',540,1050]]){
+      $(id).add(new Option('Select time',''));
+      for(let m=from;m<=to;m+=30)$(id).add(new Option(nice(hhmm(m)),hhmm(m)));
+    }
+  }
+  let busyList=[];
+  function refreshDay(){callServer('getBusy',null,l=>{busyList=l;drawDay()})}
+  function changePassword(e){
+    e.preventDefault();
+    callServer('changePassword',{oldPassword:$('oldPass').value,newPassword:$('newPass').value},
+      r=>{e.target.reset();showMessage('passMessage',r.message,'success')},m=>showMessage('passMessage',m,'error'));
+  }
+  function drawDay(){
+    const taken=active({bookings:busyList},$('bookingDate').value),box=$('dayStrip');box.innerHTML='';
+    for(let m=510;m<1050;m+=30){
+      const t=hhmm(m),end=hhmm(m+30),btn=document.createElement('button');
+      const busy=taken.some(b=>t<b.endTime&&end>b.startTime);
+      const picked=t>=$('startTime').value&&end<=$('endTime').value&&$('startTime').value;
+      btn.type='button';btn.textContent=nice(t);btn.disabled=busy;
+      btn.className='slot'+(busy?' busy':picked?' pick':'');
+      btn.onclick=()=>{$('startTime').value=t;$('endTime').value=end;calculateDuration();drawDay()};
+      box.appendChild(btn);
+    }
+  }
+  function setToday(){
+    const n=new Date(),d=new Date(n-n.getTimezoneOffset()*60000).toISOString().slice(0,10);
+    $('bookingDate').min=d;$('bookingDate').value=d;refreshDay();
+  }
+  function checkOwner(){$('adminOpenBtn').classList.toggle('hidden',!!adminToken)}
+
+  function showPanel(panel) {
+    ['booking','notifications','admin'].forEach(p => {
+      document.getElementById(p+'Panel').classList.toggle('hidden', p !== panel);
+      const tab = document.getElementById(p+'Tab');
+      if (tab) tab.classList.toggle('active', p === panel);
+    });
+    if (panel === 'notifications') loadNotifications();
+    if (panel === 'admin' && adminToken) { loadBookings(); loadAdminOptions(); }
+  }
+  function showAdminLogin(){ showPanel('admin'); showLoginCard(); }
+  function showLoginCard(){
+    ['adminLoginCard','adminSetupCard','adminResetCard'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+    document.getElementById('adminLoginCard').classList.remove('hidden');
+    $('setupBtn').classList.add('hidden');
+  }
+  function showSetup(){
+    ['adminLoginCard','adminSetupCard','adminResetCard'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+    document.getElementById('adminSetupCard').classList.remove('hidden');
+  }
+  function showReset(){
+    ['adminLoginCard','adminSetupCard','adminResetCard'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+    document.getElementById('adminResetCard').classList.remove('hidden');
+  }
+  function showMessage(id, message, type){
+    const el=document.getElementById(id); el.textContent=message; el.className='notice '+type;
+  }
+  function clearMessage(id){const el=document.getElementById(id);el.textContent='';el.className='notice';}
+
+  function loadOptions(){
+    callServer('getBookingOptions', null, data=>{
+      cachedOptions=data||{reserving:[],training:[]};
+      fillSelect('reservingDepartment',cachedOptions.reserving);
+      fillSelect('trainingDepartment',cachedOptions.training);
+    }, msg=>showMessage('bookingMessage',msg,'error'));
+  }
+  function fillSelect(id, values){
+    const select=document.getElementById(id); const old=select.value;
+    select.innerHTML='<option value="">Select Department</option>';
+    (values||[]).forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;select.appendChild(o)});
+    if ((values||[]).includes(old)) select.value=old;
+  }
+  function calculateDuration(){
+    const s=document.getElementById('startTime').value, e=document.getElementById('endTime').value;
+    const out=document.getElementById('duration');
+    if(!s||!e){out.value='';return}
+    const [sh,sm]=s.split(':').map(Number),[eh,em]=e.split(':').map(Number);
+    let mins=(eh*60+em)-(sh*60+sm);
+    out.value=mins>0?`${Math.floor(mins/60)} hour(s) ${mins%60} minute(s)`:'Invalid time range';
+  }
+  function clearDuration(){document.getElementById('duration').value='';clearMessage('bookingMessage')}
+  function submitBooking(event){
+    event.preventDefault(); clearMessage('bookingMessage');
+    const start=document.getElementById('startTime').value, end=document.getElementById('endTime').value;
+    if(!start||!end||start<'08:30'||end>'17:30'||end<=start){
+      showMessage('bookingMessage','Please select a valid time between 08:30 AM and 05:30 PM. End time must be later than start time.','error');return;
+    }
+    const payload={
+      date:document.getElementById('bookingDate').value,
+      startTime:start,endTime:end,
+      reservingDepartment:document.getElementById('reservingDepartment').value,
+      trainingDepartment:document.getElementById('trainingDepartment').value,
+      trainingName:document.getElementById('trainingName').value.trim(),
+      personName:document.getElementById('personName').value.trim(),
+      contactNo:document.getElementById('contactNo').value.trim(),
+      email:document.getElementById('email').value.trim()
+    };
+    const btn=document.getElementById('submitBookingBtn');btn.disabled=true;btn.textContent='Submitting…';
+    callServer('createBooking',payload,result=>{setTimeout(refreshDay,300);
+      btn.disabled=false;btn.textContent='Submit Reservation';
+      showMessage('bookingMessage',result && result.message ? result.message : 'Reservation submitted successfully.','success');
+      document.getElementById('bookingForm').reset();clearDuration();setToday();loadOptions();
+    },msg=>{btn.disabled=false;btn.textContent='Submit Reservation';showMessage('bookingMessage',msg,'error')});
+  }
+  function loadNotifications(){
+    callServer('getCancellationNotifications',null,items=>{
+      const box=document.getElementById('notificationList');box.innerHTML='';
+      if(!items||!items.length){box.innerHTML='<p class="muted">No cancellation notifications at present.</p>';return}
+      items.forEach(item=>{
+        const div=document.createElement('div');div.className='notice-item';
+        const title=document.createElement('strong');title.textContent=item.trainingName||'Training reservation';
+        const details=document.createElement('div');details.style.marginTop='6px';
+        details.textContent=`${item.date||''} · ${item.startTime||''}–${item.endTime||''}`;
+        const reason=document.createElement('div');reason.style.marginTop='6px';reason.textContent='Cancellation reason: '+(item.reason||'Not specified');
+        div.append(title,details,reason);box.appendChild(div);
+      });
+    },msg=>{document.getElementById('notificationList').textContent='Unable to load notifications: '+msg});
+  }
+
+  function adminLogin(event){
+    event.preventDefault();clearMessage('loginMessage');
+    const username=document.getElementById('adminUsername').value.trim(),password=document.getElementById('adminPassword').value;
+    callServer('adminLogin',{username,password},result=>{
+      if(!result||!result.token){showMessage('loginMessage','Login failed. Please check your credentials.','error');return}
+      adminToken=result.token;setAdminView(true);showPanel('admin');loadBookings();loadAdminOptions();
+    },msg=>showMessage('loginMessage',msg,'error'));
+  }
+  function adminSetup(event){
+    event.preventDefault();clearMessage('setupMessage');
+    const password=document.getElementById('setupPassword').value;
+    if(password!==document.getElementById('setupConfirm').value){showMessage('setupMessage','Passwords do not match.','error');return}
+    const data={username:document.getElementById('setupUsername').value.trim(),email:document.getElementById('setupEmail').value.trim(),password};
+    callServer('setupAdmin',data,result=>{
+      showMessage('loginMessage',result.message,'success');
+      showLoginCard();
+    },msg=>showMessage('setupMessage',msg,'error'));
+  }
+  function requestPasswordReset(event){
+    event.preventDefault();clearMessage('resetMessage');
+    callServer('requestPasswordReset',null,result=>{
+      showMessage('resetMessage',result.message,'success');
+    },msg=>showMessage('resetMessage',msg,'error'));
+  }
+  function setAdminView(loggedIn){
+    document.getElementById('adminLoginCard').classList.toggle('hidden',loggedIn);
+    document.getElementById('adminDashboard').classList.toggle('hidden',!loggedIn);
+    document.getElementById('adminTab').classList.toggle('hidden',!loggedIn);
+    checkOwner();
+    document.getElementById('logoutBtn').classList.toggle('hidden',!loggedIn);
+  }
+  function adminLogout(){adminToken='';setAdminView(false);showLoginCard();showPanel('booking')}
+
+  function loadBookings(){
+    if(!adminToken)return;
+    callServer('getAdminBookings',{token:adminToken},items=>{
+      const box=document.getElementById('bookingTable');
+      if(!items||!items.length){box.innerHTML='<p class="muted">No reservations found.</p>';return}
+      const table=document.createElement('table');
+      table.innerHTML='<thead><tr><th>Date / Time</th><th>Training</th><th>Departments</th><th>Reserved By</th><th>Status</th><th>Action</th></tr></thead>';
+      const body=document.createElement('tbody');
+      items.forEach(b=>{
+        const tr=document.createElement('tr');
+        const date=document.createElement('td');date.textContent=`${b.date||''}\n${b.startTime||''}–${b.endTime||''}`;
+        const training=document.createElement('td');training.textContent=b.trainingName||'';
+        const depts=document.createElement('td');depts.textContent=`Reserving: ${b.reservingDepartment||''}\nFor: ${b.trainingDepartment||''}`;
+        const person=document.createElement('td');person.textContent=`${b.personName||''}\n${b.contactNo||''}\n${b.email||''}`;
+        const status=document.createElement('td');status.innerHTML=`<span class="pill"></span>`;status.firstChild.textContent=b.status||'Booked';
+        const action=document.createElement('td');
+        if(String(b.status||'').toLowerCase()!=='cancelled'){
+          const btn=document.createElement('button');btn.className='danger small';btn.textContent='Cancel';
+          btn.onclick=()=>cancelReservation(b.id);action.appendChild(btn);
+        }else{action.textContent=b.reason||'Cancelled'}
+        const del=document.createElement('button');del.className='danger small';del.textContent='Delete';
+        del.onclick=()=>deleteReservation(b.id);action.append(' ',del);
+        [date,training,depts,person,status,action].forEach(td=>tr.appendChild(td));body.appendChild(tr);
+      });
+      table.appendChild(body);box.innerHTML='';box.appendChild(table);
+    },msg=>document.getElementById('bookingTable').textContent='Unable to load reservations: '+msg);
+  }
+  function cancelReservation(id){
+    const reason=prompt('Enter the reason for cancelling this reservation:');
+    if(reason===null)return;
+    if(!reason.trim()){alert('A cancellation reason is required.');return}
+    if(!confirm('Are you sure you want to cancel this reservation?'))return;
+    callServer('cancelBooking',{token:adminToken,bookingId:id,reason:reason.trim()},result=>{
+      alert(result&&result.message?result.message:'Reservation cancelled.');loadBookings();loadNotifications();
+    },msg=>alert('Cancellation failed: '+msg));
+  }
+
+  function deleteReservation(id){
+    if(!confirm('Permanently delete this entry? This cannot be undone.'))return;
+    callServer('deleteBooking',{bookingId:id},()=>{loadBookings();loadNotifications();refreshDay()},msg=>alert('Delete failed: '+msg));
+  }
+
+  function loadAdminOptions(){
+    callServer('getBookingOptions',null,data=>{
+      cachedOptions=data||{reserving:[],training:[]};
+      const box=document.getElementById('optionsLists');box.innerHTML='';
+      [['reserving','Reserving Department'],['training','Training Reserved For']].forEach(([type,label])=>{
+        const col=document.createElement('div');const heading=document.createElement('h3');heading.textContent=label;col.appendChild(heading);
+        const values=cachedOptions[type]||[];
+        if(!values.length){const p=document.createElement('p');p.className='muted';p.textContent='No active choices.';col.appendChild(p)}
+        values.forEach(value=>{
+          const row=document.createElement('div');row.className='inline';row.style.margin='7px 0';
+          const span=document.createElement('span');span.textContent=value;span.style.flex='1';
+          const btn=document.createElement('button');btn.className='danger small';btn.textContent='Remove';
+          btn.onclick=()=>removeOption(type,value);
+          row.append(span,btn);col.appendChild(row);
+        });
+        box.appendChild(col);
+      });
+      fillSelect('reservingDepartment',cachedOptions.reserving);
+      fillSelect('trainingDepartment',cachedOptions.training);
+    },msg=>showMessage('optionsMessage',msg,'error'));
+  }
+  function addOption(){
+    const type=document.getElementById('optionType').value,value=document.getElementById('newOption').value.trim();
+    if(!value){showMessage('optionsMessage','Please enter a department name.','error');return}
+    callServer('manageBookingOptions',{token:adminToken,action:'add',type,value},result=>{
+      showMessage('optionsMessage',result&&result.message?result.message:'Department added.','success');
+      document.getElementById('newOption').value='';loadAdminOptions();
+    },msg=>showMessage('optionsMessage',msg,'error'));
+  }
+  function removeOption(type,value){
+    if(!confirm(`Remove "${value}" from the public booking choices? Existing bookings will remain unchanged.`))return;
+    callServer('manageBookingOptions',{token:adminToken,action:'remove',type,value},result=>{
+      showMessage('optionsMessage',result&&result.message?result.message:'Department removed.','success');loadAdminOptions();
+    },msg=>showMessage('optionsMessage',msg,'error'));
+  }
+</script>
+</body>
+</html>
